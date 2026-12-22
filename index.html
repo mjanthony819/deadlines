@@ -42,7 +42,8 @@
   }
   .done .row{opacity:.55}
   .done .title{text-decoration:line-through;text-decoration-thickness:1px}
-  .foot{font-size:11.5px;color:var(--muted);text-align:center;margin:30px 0 0}
+  .foot{font-size:11.5px;color:var(--muted);text-align:center;margin:30px 0 0;line-height:1.7}
+  .foot a{color:var(--muted)}
   .err{color:var(--red);font-size:13.5px}
 </style>
 </head>
@@ -57,7 +58,10 @@
     <h2>Done</h2>
     <div class="list" id="doneList"></div>
   </section>
-  <p class="foot" id="foot"></p>
+  <p class="foot">
+    Edit deadlines.json to change this list.<br>
+    <a href="deadlines.shortcut" download>Shortcut file</a>
+  </p>
 </main>
 <script>
 (function () {
@@ -67,6 +71,8 @@
   var dayFmt = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "short", day: "numeric", month: "short" });
   var timeFmt = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: true });
   var stampFmt = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
+
+  function isDone(item) { return item.state === "done"; }
 
   function tone(diff, done) {
     if (done) return GREY;
@@ -88,7 +94,8 @@
   function row(item, now) {
     var due = new Date(item.due).getTime();
     var diff = due - now;
-    var c = tone(diff, item.done);
+    var done = isDone(item);
+    var c = tone(diff, done);
     var el = document.createElement("div");
     el.className = "row";
     el.style.setProperty("--c", c);
@@ -109,7 +116,7 @@
 
     var chip = document.createElement("span");
     chip.className = "chip";
-    chip.textContent = chipLabel(diff, item.done);
+    chip.textContent = chipLabel(diff, done);
     chip.style.background = c + "26";
 
     el.appendChild(txt);
@@ -120,9 +127,9 @@
   function render(data) {
     var now = Date.now();
     var items = (data.items || []).slice();
-    var open = items.filter(function (i) { return !i.done; })
+    var open = items.filter(function (i) { return !isDone(i); })
       .sort(function (a, b) { return new Date(a.due) - new Date(b.due); });
-    var done = items.filter(function (i) { return i.done; })
+    var done = items.filter(isDone)
       .sort(function (a, b) { return new Date(b.doneOn || b.due) - new Date(a.doneOn || a.due); });
 
     var list = document.getElementById("list");
@@ -140,17 +147,20 @@
     doneList.textContent = "";
     if (done.length) {
       doneSection.hidden = false;
-      done.forEach(function (i) { doneList.appendChild(row(i, now)); });
+      done.forEach(function (i) {
+        var wrap = document.createElement("div");
+        wrap.className = "done";
+        wrap.appendChild(row(i, now));
+        doneList.appendChild(wrap);
+      });
     } else {
       doneSection.hidden = true;
     }
 
-    var soonest = open.length ? chipLabel(new Date(open[0].due).getTime() - now, false) + " to " + open[0].title : "";
+    var next = open.length ? chipLabel(new Date(open[0].due).getTime() - now, false) : "";
     document.getElementById("summary").textContent =
-      open.length + " open" + (soonest ? " \u00b7 next in " + soonest.split(" to ")[0] : "") +
+      open.length + " open" + (next ? " \u00b7 next in " + next : "") +
       " \u00b7 updated " + stampFmt.format(new Date(data.updated || now));
-
-    document.getElementById("foot").textContent = "Edit deadlines.json to change this list.";
   }
 
   function load() {

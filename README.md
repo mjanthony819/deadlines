@@ -1,26 +1,37 @@
 # Deadlines
 
-One list, two views:
+One list, three views:
 
-- The page: https://mjanthony819.github.io/deadlines/
-- The iPhone widget: `deadline-widget.js`, run in Scriptable (small shows 3 items, medium shows 4).
+- Page (fallback, add to the home screen): https://mjanthony819.github.io/deadlines/
+- JSON: https://mjanthony819.github.io/deadlines/deadlines.json
+- `deadlines.shortcut`: fetches the JSON, keeps what is due today or overdue, and adds one reminder per task dated today.
 
-## Updating
+## Daily reminders
 
-Edit `deadlines.json` and commit. Both the page and the widget read it, so nothing else changes.
+1. Open `deadlines.shortcut` on the iPhone and add it to Shortcuts.
+2. Automations tab, New Automation, Time of Day, 8:00, Daily, Run Immediately.
+3. Pick the "Deadlines" shortcut. First run asks for Reminders access, allow it.
+
+Note: the shortcut adds a reminder for every open task that is due today or overdue, so a task left open shows up again the next morning until it is marked done.
+
+## Updating the list
+
+Edit `deadlines.json` and commit. The page and the shortcut both read it.
 
 ```json
 {
   "title": "Road Safety Hackathon submission, IIT Madras",
   "due": "2026-12-26T23:59:00+05:30",
+  "dueDay": "2026-12-26",
   "note": "",
-  "done": false,
+  "state": "open",
   "doneOn": null
 }
 ```
 
-- `due` is an ISO timestamp with the IST offset (`+05:30`). A date with no stated time goes to `23:59`.
-- Set `"done": true` and `"doneOn": "YYYY-MM-DD"` when it is finished. Done items move to the bottom of the page instead of disappearing.
-- `note` is optional and shows after the date.
+- `due` is the exact IST timestamp the page shows.
+- `dueDay` is the same day as `YYYY-MM-DD`, used by the shortcut to decide what is due today.
+- `state` is `open` or `done`. Set `done` (and `doneOn`) when it is finished; done items move to the bottom of the page and drop out of the reminders.
+- `note` is optional.
 
-GitHub Pages takes about a minute to redeploy. A browser or CDN cache can hold the old file for up to ten minutes; the page and widget both add a timestamp to the request, so a reload picks up the new copy.
+GitHub Pages takes about a minute to redeploy. The page adds a timestamp to its request, so a reload picks up the new copy.
