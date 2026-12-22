@@ -14,7 +14,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ITERATIONS = 600000;
+const ITERATIONS = 2000000;
 const here = dirname(fileURLToPath(import.meta.url));
 
 function arg(name) {
@@ -86,7 +86,11 @@ try {
 }
 
 const passcode = (await getPasscode()).trim();
-if (passcode.length < 8) die("Passcode is too short. Use the one from the vault (or set a long one).");
+if (passcode.length < 4) die("Passcode is too short.");
+if (passcode.length < 8) {
+  process.stderr.write("Note: a " + passcode.length + "-digit code gives weak protection against offline guessing;\n" +
+    "anyone who downloads deadlines.enc.json can try every code. Fine for keeping the list out of casual view.\n");
+}
 
 const salt = randomBytes(16);
 const iv = randomBytes(12);

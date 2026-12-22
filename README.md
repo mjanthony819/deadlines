@@ -6,13 +6,13 @@ The list is encrypted. The page asks for a passcode, downloads `deadlines.enc.js
 - App (home-screen bookmark): https://mjanthony819.github.io/deadlines/app/
 - Encrypted data: `deadlines.enc.json`
 
-The passcode is in the Instinct vault as **Deadlines page passcode**. It is not in this repo and not in any message. Every open of the page or the app starts locked and needs it again; nothing is stored on the device.
+The passcode is the one you chose; it is also saved in the Instinct vault as **Deadlines page passcode**. It is not in this repo and not in any message. Every open of the page or the app starts locked and needs it again; nothing is stored on the device.
 
 ## How it works
 
-- Key: PBKDF2-HMAC-SHA256, 600,000 iterations, 16-byte random salt.
+- Key: PBKDF2-HMAC-SHA256, 2,000,000 iterations, 16-byte random salt.
 - Cipher: AES-256-GCM, 12-byte random IV, auth tag appended to the ciphertext.
-- The browser derives the key in memory and drops it. No localStorage, no cookies, no sessionStorage. A reload, a new tab, or leaving the page locks it again.
+- The browser derives the key in memory and drops it. A short numeric passcode can be brute-forced offline by anyone who downloads the encrypted file, so this keeps the list out of casual view rather than making it unbreakable. No localStorage, no cookies, no sessionStorage. A reload, a new tab, or leaving the page locks it again.
 
 ## Changing the list
 
