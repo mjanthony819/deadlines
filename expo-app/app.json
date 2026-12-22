@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Deadlines",
+    "slug": "deadlines",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#12100e",
+    "splash": { "backgroundColor": "#12100e" },
+    "ios": { "supportsTablet": false, "backgroundColor": "#12100e" },
+    "android": { "backgroundColor": "#12100e" },
+    "web": { "bundler": "metro" }
+  }
+}
