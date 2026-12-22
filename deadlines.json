@@ -1,0 +1,118 @@
+{
+  "updated": "2026-12-22T21:55:00+05:30",
+  "timezone": "Asia/Kolkata",
+  "items": [
+    {
+      "title": "COLING shared task Phase 1 close",
+      "due": "2026-12-23T21:30:00+05:30",
+      "note": "",
+      "done": false,
+      "doneOn": null
+    },
+    {
+      "title": "FedEx faultline Level 1 submission",
+      "due": "2026-12-24T23:59:00+05:30",
+      "note": "",
+      "done": false,
+      "doneOn": null
+    },
+    {
+      "title": "AI Agent Hackathon 2026 registration",
+      "due": "2026-12-25T23:59:00+05:30",
+      "note": "",
+      "done": false,
+      "doneOn": null
+    },
+    {
+      "title": "Road Safety Hackathon submission, IIT Madras",
+      "due": "2026-12-26T23:59:00+05:30",
+      "note": "",
+      "done": false,
+      "doneOn": null
+    },
+    {
+      "title": "First Orbit registration",
+      "due": "2026-12-29T23:59:00+05:30",
+      "note": "",
+      "done": false,
+      "doneOn": null
+    },
+    {
+      "title": "Quackathon build",
+      "due": "2026-12-30T20:00:00+05:30",
+      "note": "Build window 29-30 Dec",
+      "done": false,
+      "doneOn": null
+    },
+    {
+      "title": "Clone Hackathon Round 1",
+      "due": "2026-12-30T23:59:00+05:30",
+      "note": "",
+      "done": false,
+      "doneOn": null
+    },
+    {
+      "title": "Finance Next registration",
+      "due": "2026-12-31T23:59:00+05:30",
+      "note": "",
+      "done": false,
+      "doneOn": null
+    },
+    {
+      "title": "InteractUp Nexus",
+      "due": "2026-12-31T23:59:00+05:30",
+      "note": "",
+      "done": false,
+      "doneOn": null
+    },
+    {
+      "title": "YSEC CTF registration",
+      "due": "2027-01-02T23:59:00+05:30",
+      "note": "Event 3-4 Jan",
+      "done": false,
+      "doneOn": null
+    },
+    {
+      "title": "Winter Data Science Hackathon",
+      "due": "2027-01-03T12:00:00+05:30",
+      "note": "",
+      "done": false,
+      "doneOn": null
+    },
+    {
+      "title": "ASIA Hackathon 2027",
+      "due": "2027-01-03T23:59:00+05:30",
+      "note": "",
+      "done": false,
+      "doneOn": null
+    },
+    {
+      "title": "Kalpa 2026 registration",
+      "due": "2027-01-07T23:59:00+05:30",
+      "note": "",
+      "done": false,
+      "doneOn": null
+    },
+    {
+      "title": "Data Blitz 2026",
+      "due": "2027-01-10T23:59:00+05:30",
+      "note": "",
+      "done": false,
+      "doneOn": null
+    },
+    {
+      "title": "Beyond Limits 2027",
+      "due": "2027-02-01T23:59:00+05:30",
+      "note": "Also a second sign-up on Beunwrapd's site",
+      "done": false,
+      "doneOn": null
+    },
+    {
+      "title": "Quantile 2027",
+      "due": "2026-12-22T23:59:00+05:30",
+      "note": "Submitted 22 Dec, awaiting review",
+      "done": true,
+      "doneOn": "2026-12-22"
+    }
+  ]
+}

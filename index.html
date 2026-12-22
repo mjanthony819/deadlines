@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12100e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Deadlines">
+<title>Deadlines</title>
+<style>
+  :root{
+    --bg:#12100e; --card:#1b1815; --line:#2a251f;
+    --text:#f2ece1; --muted:#a29786;
+    --red:#e5534b; --amber:#dda23c; --green:#5aa873; --grey:#6b6459;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text)}
+  body{
+    font:400 16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-text-size-adjust:100%;
+    padding:calc(env(safe-area-inset-top) + 22px) 18px calc(env(safe-area-inset-bottom) + 30px);
+  }
+  main{max-width:560px;margin:0 auto}
+  h1{font-size:27px;line-height:1.1;font-weight:650;letter-spacing:-0.02em;margin:0}
+  #summary{color:var(--muted);font-size:13px;margin:7px 0 20px}
+  h2{font-size:11.5px;text-transform:uppercase;letter-spacing:0.09em;color:var(--muted);margin:28px 0 10px;font-weight:600}
+  .list{display:flex;flex-direction:column;gap:8px}
+  .row{
+    display:flex;align-items:center;gap:12px;
+    background:var(--card);border:1px solid var(--line);border-left:3px solid var(--c);
+    border-radius:12px;padding:12px 14px;
+  }
+  .txt{flex:1;min-width:0}
+  .title{font-size:15.5px;font-weight:600;letter-spacing:-0.01em}
+  .meta{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .chip{
+    flex:none;font-size:12.5px;font-weight:650;color:var(--c);
+    padding:4px 9px;border-radius:999px;white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+  }
+  .done .row{opacity:.55}
+  .done .title{text-decoration:line-through;text-decoration-thickness:1px}
+  .foot{font-size:11.5px;color:var(--muted);text-align:center;margin:30px 0 0}
+  .err{color:var(--red);font-size:13.5px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Deadlines</h1>
+    <p id="summary">Loading</p>
+  </header>
+  <section class="list" id="list"></section>
+  <section id="doneSection" hidden>
+    <h2>Done</h2>
+    <div class="list" id="doneList"></div>
+  </section>
+  <p class="foot" id="foot"></p>
+</main>
+<script>
+(function () {
+  var TZ = "Asia/Kolkata";
+  var RED = "#e5534b", AMBER = "#dda23c", GREEN = "#5aa873", GREY = "#6b6459";
+
+  var dayFmt = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "short", day: "numeric", month: "short" });
+  var timeFmt = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: true });
+  var stampFmt = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
+
+  function tone(diff, done) {
+    if (done) return GREY;
+    if (diff < 0) return RED;
+    if (diff <= 48 * 3600e3) return RED;
+    if (diff <= 7 * 864e5) return AMBER;
+    return GREEN;
+  }
+
+  function chipLabel(diff, done) {
+    if (done) return "done";
+    var a = Math.abs(diff);
+    if (diff < 0) return a < 864e5 ? "late " + Math.max(1, Math.round(a / 3600e3)) + "h" : "late " + Math.ceil(a / 864e5) + "d";
+    if (a < 3600e3) return Math.max(1, Math.round(a / 60e3)) + "m";
+    if (a < 864e5) return Math.max(1, Math.round(a / 3600e3)) + "h";
+    return Math.floor(a / 864e5) + "d";
+  }
+
+  function row(item, now) {
+    var due = new Date(item.due).getTime();
+    var diff = due - now;
+    var c = tone(diff, item.done);
+    var el = document.createElement("div");
+    el.className = "row";
+    el.style.setProperty("--c", c);
+
+    var txt = document.createElement("div");
+    txt.className = "txt";
+    var t = document.createElement("div");
+    t.className = "title";
+    t.textContent = item.title;
+    txt.appendChild(t);
+
+    var metaText = dayFmt.format(due) + " \u00b7 " + timeFmt.format(due);
+    if (item.note) metaText += " \u00b7 " + item.note;
+    var m = document.createElement("div");
+    m.className = "meta";
+    m.textContent = metaText;
+    txt.appendChild(m);
+
+    var chip = document.createElement("span");
+    chip.className = "chip";
+    chip.textContent = chipLabel(diff, item.done);
+    chip.style.background = c + "26";
+
+    el.appendChild(txt);
+    el.appendChild(chip);
+    return el;
+  }
+
+  function render(data) {
+    var now = Date.now();
+    var items = (data.items || []).slice();
+    var open = items.filter(function (i) { return !i.done; })
+      .sort(function (a, b) { return new Date(a.due) - new Date(b.due); });
+    var done = items.filter(function (i) { return i.done; })
+      .sort(function (a, b) { return new Date(b.doneOn || b.due) - new Date(a.doneOn || a.due); });
+
+    var list = document.getElementById("list");
+    list.textContent = "";
+    if (!open.length) {
+      var p = document.createElement("div");
+      p.className = "meta";
+      p.textContent = "Nothing open.";
+      list.appendChild(p);
+    }
+    open.forEach(function (i) { list.appendChild(row(i, now)); });
+
+    var doneSection = document.getElementById("doneSection");
+    var doneList = document.getElementById("doneList");
+    doneList.textContent = "";
+    if (done.length) {
+      doneSection.hidden = false;
+      done.forEach(function (i) { doneList.appendChild(row(i, now)); });
+    } else {
+      doneSection.hidden = true;
+    }
+
+    var soonest = open.length ? chipLabel(new Date(open[0].due).getTime() - now, false) + " to " + open[0].title : "";
+    document.getElementById("summary").textContent =
+      open.length + " open" + (soonest ? " \u00b7 next in " + soonest.split(" to ")[0] : "") +
+      " \u00b7 updated " + stampFmt.format(new Date(data.updated || now));
+
+    document.getElementById("foot").textContent = "Edit deadlines.json to change this list.";
+  }
+
+  function load() {
+    fetch("deadlines.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(render)
+      .catch(function (e) {
+        var s = document.getElementById("summary");
+        s.className = "err";
+        s.textContent = "Could not load deadlines.json (" + e.message + ")";
+      });
+  }
+
+  load();
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) load();
+  });
+})();
+</script>
+</body>
+</html>
