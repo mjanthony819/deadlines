@@ -304,7 +304,7 @@ h2:first-child{margin-top:4px}
 
     var foot = document.createElement("p");
     foot.className = "foot";
-    foot.innerHTML = "Read-only. Edit deadlines.json to change this list. Refreshes when you reopen it.";
+    foot.innerHTML = "Read-only. Refreshes each time you open it.";
     view.appendChild(foot);
 
     var next = dated.length ? chipLabel(dueMs(dated[0]) - now, false) : "";
