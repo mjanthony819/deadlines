@@ -70,12 +70,34 @@ h2:first-child{margin-top:4px}
 .lbl{color:var(--muted);font-size:11px;font-weight:600;letter-spacing:0.09em;text-transform:uppercase;margin-bottom:4px}
 .val{font-size:14.5px;line-height:1.4}
 .hint{color:var(--muted);font-size:11.5px;margin-top:18px}
+
+#lock{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:24px}
+#lock[hidden]{display:none}
+.lockcard{width:100%;max-width:340px}
+.locksub{color:var(--muted);font-size:13px;margin:10px 0 16px;letter-spacing:0.02em}
+#lock input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 15px;color:var(--text);font:inherit;font-size:17px}
+#lock input:focus{outline:none;border-color:var(--amber)}
+#unlock{margin-top:10px;width:100%;background:var(--amber);color:#12100e;border:0;border-radius:12px;padding:14px;font:600 16px/1 inherit;cursor:pointer}
+#unlock:disabled{opacity:.65}
+#lockerr{font-size:13px;margin:12px 0 0}
 </style>
 </head>
 <body>
+<div id="lock">
+  <div class="lockcard">
+    <h1>Deadlines</h1>
+    <p class="locksub">Passcode</p>
+    <form id="lockform" autocomplete="off">
+      <input id="pass" type="password" name="pass" inputmode="text" enterkeyhint="go" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="current-password" placeholder="Enter passcode" aria-label="Passcode">
+      <button type="submit" id="unlock">Unlock</button>
+      <p id="lockerr" class="err" hidden></p>
+    </form>
+  </div>
+</div>
+<div id="app" hidden>
 <header>
   <h1>Deadlines</h1>
-  <div id="summary">Loading</div>
+  <div id="summary"></div>
   <div class="tabs">
     <button data-tab="today" class="on">Today</button>
     <button data-tab="all">All</button>
@@ -86,10 +108,11 @@ h2:first-child{margin-top:4px}
   <div id="view"></div>
 </main>
 <div id="sheet" hidden><div class="card" id="card"></div></div>
+</div>
 <script>
 (function () {
   var TZ = "Asia/Kolkata", IST = 19800e3, DAY = 864e5;
-  var FEED = "deadlines.json";
+  var FEED = "deadlines.enc.json";
   var RED = "#e5534b", AMBER = "#dda23c", GREEN = "#5aa873", GREY = "#6b6459";
   var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   var WEEKDAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
@@ -291,21 +314,67 @@ h2:first-child{margin-top:4px}
       (updatedAt ? " \u00b7 updated " + stampLabel(updatedAt) : "");
   }
 
-  function load() {
-    var summary = document.getElementById("summary");
+  var lockEl = null, appEl = null, passEl = null, errEl = null, btnEl = null;
+
+  function b64bytes(s) {
+    var bin = atob(s), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function showLock(message) {
+    items = []; updatedAt = null;
+    var view = document.getElementById("view");
+    if (view) view.textContent = "";
+    if (appEl) appEl.hidden = true;
+    if (lockEl) lockEl.hidden = false;
+    if (passEl) passEl.value = "";
+    if (errEl) { errEl.textContent = message || ""; errEl.hidden = !message; }
+    if (btnEl) { btnEl.disabled = false; btnEl.textContent = "Unlock"; }
+  }
+
+  function unlock(ev) {
+    if (ev) ev.preventDefault();
+    var pass = passEl.value;
+    if (!pass) return;
+    if (!(window.crypto && window.crypto.subtle && window.crypto.subtle.importKey)) {
+      errEl.textContent = "This browser can't open the list.";
+      errEl.hidden = false;
+      return;
+    }
+    errEl.hidden = true;
+    btnEl.disabled = true;
+    btnEl.textContent = "Opening";
+    var stage = "load";
     fetch(FEED + "?t=" + Date.now(), { cache: "no-store" })
       .then(function (r) {
-        if (!r.ok) throw new Error("HTTP " + r.status);
+        if (!r.ok) throw new Error("feed");
         return r.json();
       })
-      .then(function (data) {
-        items = data.items || [];
-        updatedAt = data.updated ? new Date(data.updated).getTime() : null;
-        render();
+      .then(function (env) {
+        stage = "pass";
+        return window.crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"])
+          .then(function (base) {
+            return window.crypto.subtle.deriveKey(
+              { name: "PBKDF2", salt: b64bytes(env.salt), iterations: env.iter, hash: "SHA-256" },
+              base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+          })
+          .then(function (key) {
+            return window.crypto.subtle.decrypt({ name: "AES-GCM", iv: b64bytes(env.iv) }, key, b64bytes(env.ct));
+          })
+          .then(function (buf) {
+            var payload = JSON.parse(new TextDecoder().decode(buf));
+            items = payload.items || [];
+            updatedAt = payload.updated ? new Date(payload.updated).getTime() : null;
+            pass = null;
+            passEl.value = "";
+            lockEl.hidden = true;
+            appEl.hidden = false;
+            render();
+          });
       })
-      .catch(function (e) {
-        summary.className = "err";
-        summary.textContent = "Could not load deadlines.json (" + e.message + ")";
+      .catch(function () {
+        showLock(stage === "load" ? "Could not load the list." : "Wrong passcode.");
       });
   }
 
@@ -322,12 +391,21 @@ h2:first-child{margin-top:4px}
     document.getElementById("sheet").hidden = true;
   });
 
-  document.addEventListener("visibilitychange", function () {
-    if (!document.hidden) load();
-  });
+  lockEl = document.getElementById("lock");
+  appEl = document.getElementById("app");
+  passEl = document.getElementById("pass");
+  errEl = document.getElementById("lockerr");
+  btnEl = document.getElementById("unlock");
+  document.getElementById("lockform").addEventListener("submit", unlock);
 
-  load();
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden && !appEl.hidden) showLock("");
+  });
+  window.addEventListener("pagehide", function () {
+    if (!appEl.hidden) showLock("");
+  });
 })();
 </script>
 </body>
 </html>
+

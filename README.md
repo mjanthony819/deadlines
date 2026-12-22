@@ -1,37 +1,45 @@
 # Deadlines
 
-One list, three views:
+The list is encrypted. The page asks for a passcode, downloads `deadlines.enc.json`, and decrypts it in the browser. Nothing readable sits on the site: no plaintext JSON, no calendar feed.
 
-- Page (fallback, add to the home screen): https://mjanthony819.github.io/deadlines/
-- JSON: https://mjanthony819.github.io/deadlines/deadlines.json
-- `deadlines.shortcut`: fetches the JSON, keeps what is due today or overdue, and adds one reminder per task dated today.
+- Page: https://mjanthony819.github.io/deadlines/
+- App (home-screen bookmark): https://mjanthony819.github.io/deadlines/app/
+- Encrypted data: `deadlines.enc.json`
 
-## Daily reminders
+The passcode is in the Instinct vault as **Deadlines page passcode**. It is not in this repo and not in any message. Every open of the page or the app starts locked and needs it again; nothing is stored on the device.
 
-1. Open `deadlines.shortcut` on the iPhone and add it to Shortcuts.
-2. Automations tab, New Automation, Time of Day, 8:00, Daily, Run Immediately.
-3. Pick the "Deadlines" shortcut. First run asks for Reminders access, allow it.
+## How it works
 
-Note: the shortcut adds a reminder for every open task that is due today or overdue, so a task left open shows up again the next morning until it is marked done.
+- Key: PBKDF2-HMAC-SHA256, 600,000 iterations, 16-byte random salt.
+- Cipher: AES-256-GCM, 12-byte random IV, auth tag appended to the ciphertext.
+- The browser derives the key in memory and drops it. No localStorage, no cookies, no sessionStorage. A reload, a new tab, or leaving the page locks it again.
 
-## Updating the list
+## Changing the list
 
-Edit `deadlines.json` and commit. The page and the shortcut both read it.
+`deadlines.src.json` is the plaintext list. It is gitignored on purpose: committing it would publish exactly what the passcode protects.
+
+1. Edit `deadlines.src.json` (copy `deadlines.src.example.json` if it is not there).
+2. One command, from this folder:
+
+   ```sh
+   DEADLINES_PASS='<the passcode>' node build.mjs
+   ```
+
+   Or plain `node build.mjs` and type the passcode at the hidden prompt. Node 18+ only, no install step.
+3. Commit `deadlines.enc.json` only. GitHub Pages redeploys in about a minute.
+
+If you would rather not run anything, ask Instinct to change the list: it re-encrypts with a fresh passcode and sends a new copy link.
+
+## Item shape
 
 ```json
-{
-  "title": "Road Safety Hackathon submission, IIT Madras",
-  "due": "2026-12-26T23:59:00+05:30",
-  "dueDay": "2026-12-26",
-  "note": "",
-  "state": "open",
-  "doneOn": null
-}
+{ "title": "…", "due": "2026-12-26T23:59:00+05:30", "note": "", "state": "open", "doneOn": null, "group": "hackathons" }
 ```
 
-- `due` is the exact IST timestamp the page shows.
-- `dueDay` is the same day as `YYYY-MM-DD`, used by the shortcut to decide what is due today.
-- `state` is `open` or `done`. Set `done` (and `doneOn`) when it is finished; done items move to the bottom of the page and drop out of the reminders.
-- `note` is optional.
+- `due`: IST timestamp, or `null` for the "No date" tab.
+- `state`: `open` or `done`; `doneOn` is `YYYY-MM-DD`.
+- `group`: `hackathons`, `internships`, `research`, `college`, `career`, `personal`.
 
-GitHub Pages takes about a minute to redeploy. The page adds a timestamp to its request, so a reload picks up the new copy.
+## Not working now
+
+`deadlines.shortcut` and `expo-app/` read the old plaintext `deadlines.json`, which is gone. Neither can decrypt, so neither updates any more. The calendar feed `deadlines.ics` was removed for the same reason: a public feed would have published the list in the clear.

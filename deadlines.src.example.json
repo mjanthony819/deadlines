@@ -1,0 +1,22 @@
+{
+  "updated": "2026-12-22T22:30:00+05:30",
+  "timezone": "Asia/Kolkata",
+  "items": [
+    {
+      "title": "Example item with a time",
+      "due": "2026-12-26T23:59:00+05:30",
+      "note": "optional short note",
+      "state": "open",
+      "doneOn": null,
+      "group": "hackathons"
+    },
+    {
+      "title": "Example item with no date yet",
+      "due": null,
+      "note": "",
+      "state": "open",
+      "doneOn": null,
+      "group": "career"
+    }
+  ]
+}
